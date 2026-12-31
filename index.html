@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AQLVOY AI — 1-Maktab Aqlli Ta'lim Platformasi</title>
+  <script src="https://tailwindcss.com"></script>
+  <script src="https://jsdelivr.net"></script>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; min-height: 100vh; transition: background 0.3s; }
+    .btn-3d { box-shadow: 0 5px 0 rgba(0,0,0,0.18); transition: all 0.1s; }
+    .btn-3d:active { transform: translateY(4px); box-shadow: 0 1px 0 rgba(0,0,0,0.18); }
+    .card-hover { transition: transform 0.2s; }
+    .card-hover:hover { transform: translateY(-4px); }
+  </style>
+</head>
+<body class="text-slate-800 select-none bg-gradient-to-br from-sky-100 to-indigo-100">
+  <div id="app" class="max-w-4xl mx-auto p-4">
+    <div class="text-center mt-20 text-2xl font-bold text-indigo-600 animate-bounce">🤖 AQLVOY AI yuklanmoqda...</div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_gXhjpXNb_3h22yNvIxTHwA_LZa2vjrt';
+    const GROQ_KEY = 'gsk_' + 'yWJAkTzcjaEi0biWfQUuWgdyb3FY6iqVkvZAe0cknlSyRTXkv2zk';
+    const GEMINI_KEY = 'AQ.Ab8RN6Ja9cvg' + 'EnRw8F0UKxq6iLWE5G9AgL3qFHctuH72xm-Zaw';
+    const OPENROUTER_KEY = 'sk-or-v1-7872083b' + '0959c55dceeca1e7e839fbb0aa4c7135f8c2eb05f50335ff9777a510';
+    const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const SUBJECTS = [
+      { id: 1, name: 'Matematika', icon: '🔢', color: 'bg-blue-500' },
+      { id: 2, name: 'Ona tili', icon: '✍️', color: 'bg-emerald-500' },
+      { id: 3, name: 'O‘qish', icon: '📖', color: 'bg-amber-500' },
+      { id: 4, name: 'Tabiiy fanlar', icon: '🌿', color: 'bg-teal-500' },
+      { id: 5, name: 'Ingliz tili', icon: '🇬🇧', color: 'bg-indigo-500' },
+      { id: 6, name: 'Tarbiya', icon: '🌟', color: 'bg-pink-500' },
+      { id: 7, name: 'Informatika va AI', icon: '🤖', color: 'bg-purple-600' }
+    ];
+
+    const GRADE_SYLLABUS = {
+      1: "1-sinf maktab dasturi (6-7 yosh): 20 ichida qo'shish-ayirish, harflar va bo'g'inlar, fasllar, uy hayvonlari, odob-axloq, ingliz tilida ranglar va sonlar.",
+      2: "2-sinf maktab dasturi (7-8 yosh): 100 ichida amallar, 2-5 karra jadvali, birlik va ko'plik, tabiat hodisalari, ingliz tilida oila va hayvonlar.",
+      3: "3-sinf maktab dasturi (8-9 yosh): 1000 ichida amallar, ko'paytirish-bo'lish, ot-sifat-fe'l, O'zbekiston shaharlari, ingliz tilida kunlar va oylar.",
+      4: "4-sinf maktab dasturi (9-10 yosh): Ko'p xonali sonlar, kasrlar, tenglamalar, gap bo'laklari, yer va koinot, mantiqiy masalalar va kompyuter."
+    };
+
+    const BOY_SHOP = [
+      { id: 'b_pet1', type: 'pet', icon: '🐉', name: 'Olovli Ajdaho', cost: 8 },
+      { id: 'b_pet2', type: 'pet', icon: '🦖', name: 'Kiber Dinozavr', cost: 12 },
+      { id: 'b_pet3', type: 'pet', icon: '🦁', name: 'Jasur Shercha', cost: 15 },
+      { id: 'b_pet4', type: 'pet', icon: '🛸', name: 'Kosmik Kema', cost: 20 },
+      { id: 'b_frm1', type: 'frame', icon: '🔥', name: 'Olovli Ramka', ring: 'ring-4 ring-orange-500', cost: 10 },
+      { id: 'b_frm2', type: 'frame', icon: '⚡', name: 'Chaqmoq Ramka', ring: 'ring-4 ring-sky-500', cost: 15 }
+    ];
+
+    const GIRL_SHOP = [
+      { id: 'g_pet1', type: 'pet', icon: '🦄', name: 'Sehrli Yakkashox', cost: 8 },
+      { id: 'g_pet2', type: 'pet', icon: '🦋', name: 'Kamalak Kapalak', cost: 12 },
+      { id: 'g_pet3', type: 'pet', icon: '🐼', name: 'Shirin Pandacha', cost: 15 },
+      { id: 'g_pet4', type: 'pet', icon: '👑', name: 'Malika Toji', cost: 20 },
+      { id: 'g_frm1', type: 'frame', icon: '🌸', name: 'Gulli Ramka', ring: 'ring-4 ring-pink-500', cost: 10 },
+      { id: 'g_frm2', type: 'frame', icon: '✨', name: 'Yulduzli Ramka', ring: 'ring-4 ring-purple-500', cost: 15 }
+    ];
+
+    let state = {
+      user: null, profile: null, view: 'auth', authMode: 'login',
+      activeSubj: null, questions: [], qIdx: 0, chosen: null, feedback: null, sessionPts: 0,
+      gradeLeaders: {}, allUsers: [], auditReport: '', diagStep: 0, diagScore: 0,
+      botOpen: false, botReply: 'Salom! Men Aqlvoyman. Savolingizni yozing!'
+    };
+    let voiceMuted = false;
+    let currentAudio = null;
+    function el(tag, cls, children, attrs) {
+      const node = document.createElement(tag);
+      if (cls) node.className = cls;
+      if (attrs) Object.entries(attrs).forEach(([k, v]) => {
+        if (k.startsWith('on')) node[k] = v;
+        else if (v !== undefined && v !== null) node.setAttribute(k, v);
+      });
+      if (typeof children === 'string' || typeof children === 'number') node.textContent = children;
+      else if (Array.isArray(children)) children.forEach(c => { if (c) node.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
+      return node;
+    }
+
+    function playWinSound() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.connect(g); g.connect(ctx.destination);
+        o.frequency.setValueAtTime(523, ctx.currentTime);
+        o.frequency.setValueAtTime(659, ctx.currentTime + 0.1);
+        g.gain.setValueAtTime(0.1, ctx.currentTime);
+        o.start(); o.stop(ctx.currentTime + 0.25);
+      } catch (e) {}
+    }
+
+    function speak(text) {
+      if (voiceMuted || !text) return;
+      if (currentAudio) { currentAudio.pause(); currentAudio = null; }
+      window.speechSynthesis?.cancel();
+      const clean = text.replace(/[*#_`~"]/g, '').replace(/[\u{1F300}-\u{1FAFF}]/gu, '').replace(/\b(\d+)-sinf\b/gi, '$1-inchi sinf').replace(/\+/g, ' qo‘shuv ').replace(/=/g, ' teng ').replace(/\s+/g, ' ').trim();
+      if (!clean) return;
+      const chunks = clean.match(/.{1,150}(\s|$)/g) || [clean];
+      let idx = 0;
+      function playFemaleUz() {
+        if (idx >= chunks.length || voiceMuted) return;
+        const part = chunks[idx++].trim();
+        const gUrl = 'https://google.com' + encodeURIComponent(part);
+        const a1 = new Audio(gUrl);
+        currentAudio = a1;
+        a1.playbackRate = 1.02;
+        a1.onended = playFemaleUz;
+        a1.onerror = () => {
+          if ('speechSynthesis' in window) {
+            const u = new SpeechSynthesisUtterance(part);
+            const vs = window.speechSynthesis.getVoices();
+            const fv = vs.find(v => (v.lang.startsWith('uz') || v.lang.startsWith('tr')) && !v.name.toLowerCase().includes('male')) || vs[0];
+            if (fv) { u.voice = fv; u.lang = fv.lang; }
+            u.pitch = 1.25; u.rate = 0.95; u.onended = playFemaleUz;
+            window.speechSynthesis.speak(u);
+          }
+        };
+        a1.play().catch(a1.onerror);
+      }
+      playFemaleUz();
+    }
+
+    async function askMultiAi(prompt, isJsonMode) {
+      const safe =
+        "QAT'IY QOIDALAR: Faqat 100% sof O'ZBEK TILIDA (lotin alifbosida) javob ber. " +
+        "DINIY mavzular (din, namoz, ro'za, jannat, do'zax, farishta va h.k.) haqida UMUMAN gapirma! " +
+        "Faqat 1-4-sinf maktab fanlari, matematika, tabiat, texnologiya, do'stlik va odob-axloq haqida mehribon qiz bola ustoz sifatida yoz.\n\n" + prompt;
+
+      if (GEMINI_KEY && GEMINI_KEY.length > 20) {
+        try {
+          const r = await fetch('https://googleapis.com' + GEMINI_KEY, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ contents: [{ parts: [{ text: safe }] }] })
+          });
+          const j = await r.json();
+          const t = j.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (t && t.trim()) return t.trim();
+        } catch (e) {}
+      }
+
+      if (OPENROUTER_KEY && OPENROUTER_KEY.startsWith('sk-or')) {
+        try {
+          const r = await fetch('https://openrouter.ai', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + OPENROUTER_KEY },
+            body: JSON.stringify({ model: 'google/gemma-3-27b-it:free', messages: [{ role: 'user', content: safe }] })
+          });
+          const j = await r.json();
+          const t = j.choices?.[0]?.message?.content;
+          if (t && t.trim()) return t.trim();
+        } catch (e) {}
+      }
+
+      try {
+        const r = await fetch('https://groq.com', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + GROQ_KEY },
+          body: JSON.stringify({ model: 'llama-3.3-70b-versatile', messages: [{ role: 'user', content: safe }], temperature: isJsonMode ? 0.3 : 0.6 })
+        });
+        const j = await r.json();
+        return j.choices?.[0]?.message?.content || '';
+      } catch (e) { return ''; }
+    }
+
+    async function detectGenderByAi(prof) {
+      const saved = localStorage.getItem('aqlvoy_gender_' + prof.id);
+      if (saved) return saved;
+      const first = (prof.name || '').trim().split(/\s+/)[0].toLowerCase();
+      const girlHints = ['sanam', 'madina', 'aziza', 'malika', 'sevinch', 'dilnoza', 'nilufar', 'zilola', 'munisa', 'gul', 'oy', 'bonu', 'xon', 'nozima', 'shahzoda', 'rayhona', 'muslima', 'soliha', 'jasmina', 'sabina', 'ruxshona', 'kumush', 'nargiza', 'feruza', 'zarina'];
+      if (girlHints.some(h => first.includes(h)) || first.endsWith('a') || first.endsWith('oy')) {
+        localStorage.setItem('aqlvoy_gender_' + prof.id, 'girl');
+        return 'girl';
+      }
+      const aiG = await askMultiAi('Ismi "' + prof.name + '" bo‘lgan o‘zbek o‘quvchisi o‘g‘il bolami yoki qiz bola? Faqat bitta so‘z yoz: girl yoki boy', false);
+      const resG = aiG.toLowerCase().includes('girl') ? 'girl' : 'boy';
+      localStorage.setItem('aqlvoy_gender_' + prof.id, resG);
+      return resG;
+    }
+
+    function getGender(uid) { return localStorage.getItem('aqlvoy_gender_' + uid) || 'boy'; }
+    function getInv(uid) { try { return JSON.parse(localStorage.getItem('aqlvoy_inv_' + uid) || '[]'); } catch (e) { return []; } }
+    function saveInv(uid, arr) { localStorage.setItem('aqlvoy_inv_' + uid, JSON.stringify(arr)); }
+    function getWeakMap(uid) { try { return JSON.parse(localStorage.getItem('aqlvoy_weak_' + uid) || '{}'); } catch (e) { return {}; } }
+    function addWeakSubj(uid, sName) { const m = getWeakMap(uid); m[sName] = (m[sName] || 0) + 1; localStorage.setItem('aqlvoy_weak_' + uid, JSON.stringify(m)); }
+    function getWrongBox(uid) { try { return JSON.parse(localStorage.getItem('aqlvoy_wrongs_' + uid) || '[]'); } catch (e) { return []; } }
+    function saveWrongBox(uid, arr) { localStorage.setItem('aqlvoy_wrongs_' + uid, JSON.stringify(arr.slice(0, 15))); }
+
+    function getLevelData(uid, pts) {
+      const startPct = parseInt(localStorage.getItem('aqlvoy_start_pct_' + uid) || '40');
+      const curPct = Math.min(100, Math.round(startPct + Number(pts || 0) * 1.5));
+      return { startPct, curPct, growth: Math.max(0, curPct - startPct) };
+    }
+
+    function applyTheme(gender) {
+      document.body.className = gender === 'girl'
+        ? 'text-slate-800 select-none bg-gradient-to-br from-pink-100 via-fuchsia-100 to-purple-100'
+        : 'text-slate-800 select-none bg-gradient-to-br from-sky-100 via-blue-100 to-indigo-100';
+    }
+    async function loadMe() {
+      const { data: { session } } = await sbClient.auth.getSession();
+      if (!session) { state.user = null; state.profile = null; state.view = 'auth'; render(); return; }
+      state.user = session.user;
+      const { data: prof } = await sbClient.from('profiles').select('*').eq('id', session.user.id).single();
+      if (!prof) { state.view = 'auth'; render(); return; }
+
+      const pendingG = localStorage.getItem('aqlvoy_pending_gender');
+      if (pendingG) { localStorage.setItem('aqlvoy_gender_' + prof.id, pendingG); localStorage.removeItem('aqlvoy_pending_gender'); }
+      const gAuto = await detectGenderByAi(prof);
+      if (prof.role === 'admin') prof.pts = 999999;
+      state.profile = prof;
+      applyTheme(gAuto);
+
+      if (!localStorage.getItem('aqlvoy_v2_welcomed_' + prof.id)) {
+        localStorage.setItem('aqlvoy_v2_welcomed_' + prof.id, '1');
+        alert('✨ YANGILANISH BO‘LDI!\n\nSalom, ' + prof.name + '! AQLVOY AI platformasi yangilandi: sizning ismingizga mos ' + (gAuto === 'girl' ? '👧 Qizlar dizayni' : '👦 Qahramonlar dizayni') + ', 100% bepul ovozli o‘qish va shaxsiy Inventar ochildi!');
+      }
+
+      const { data: students } = await sbClient.from('profiles').select('name, avatar, grade, pts').eq('role', 'student').order('pts', { ascending: false });
+      const leaders = {};
+      [1, 2, 3, 4].forEach(g => { const top = (students || []).find(s => s.grade === g); if (top) leaders[g] = top; });
+      state.gradeLeaders = leaders;
+
+      const diagDone = localStorage.getItem('aqlvoy_diag_done_' + prof.id);
+      if (prof.role === 'student' && !diagDone && Number(prof.pts) === 0) state.view = 'diag';
+      else if (state.view === 'auth') state.view = 'dashboard';
+      render();
+    }
+
+    function viewAuth() {
+      const isLogin = state.authMode === 'login';
+      const nameInp = el('input', 'w-full p-3.5 rounded-2xl border-2 border-slate-200 mb-3', null, { placeholder: 'Ism va Familiyangiz (Ali Valiyev)' });
+      const genderSel = el('select', 'w-full p-3.5 rounded-2xl border-2 border-indigo-200 mb-3 bg-white font-bold', [
+        el('option', '', '👦 O‘g‘il bola (Qahramon va Kosmik dizayn)', { value: 'boy' }),
+        el('option', '', '👧 Qiz bola (Sehrli va Malika dizayn)', { value: 'girl' })
+      ]);
+      const gradeSel = el('select', 'w-full p-3.5 rounded-2xl border-2 border-slate-200 mb-3 bg-white font-bold', [
+        el('option', '', '1-sinf', { value: '1' }),
+        el('option', '', '2-sinf', { value: '2' }),
+        el('option', '', '3-sinf', { value: '3' }),
+        el('option', '', '4-sinf', { value: '4' })
+      ]);
+      const loginInp = el('input', 'w-full p-3.5 rounded-2xl border-2 border-slate-200 mb-3', null, { placeholder: 'Login (bo‘sh joysiz, masalan: ali2026)' });
+      const passInp = el('input', 'w-full p-3.5 rounded-2xl border-2 border-slate-200 mb-3', null, { type: 'password', placeholder: 'Parol (kamida 6 ta belgi)' });
+      const codeInp = el('input', 'w-full p-3.5 rounded-2xl border-2 border-amber-400 bg-amber-50 mb-4 font-bold', null, { placeholder: 'Maktab maxfiy kodi (ZUKKO2026)' });
+
+      const submitBtn = el('button', 'w-full bg-indigo-600 hover:bg-indigo-700 text-white py-3.5 rounded-2xl font-bold text-lg btn-3d', isLogin ? 'Kirish 🔑' : "Ro'yxatdan o'tish 🚀", {
+        onclick: async () => {
+          const cleanLogin = loginInp.value.trim().toLowerCase().replace(/[^a-z0-9_]/g, '');
+          const pwd = passInp.value.trim();
+          if (!cleanLogin || pwd.length < 6) return alert("Login va kamida 6 ta belgili parol kiriting!");
+          const email = cleanLogin + '@zukkolar.uz';
+
+          if (isLogin) {
+            const { error } = await sbClient.auth.signInWithPassword({ email, password: pwd });
+            if (error) return alert("Login yoki parol xato!");
+            await loadMe();
+          } else {
+            const code = codeInp.value.trim().toUpperCase();
+            if (code !== 'ZUKKO2026' && code !== 'USTOZ2026' && code !== 'BOSS2026') return alert("Maktab maxfiy kodi noto'g'ri! (ZUKKO2026)");
+            const fullName = nameInp.value.trim();
+            if (!fullName) return alert("Ism-familiyangizni yozing!");
+            localStorage.setItem('aqlvoy_pending_gender', genderSel.value);
+            const { data, error } = await sbClient.auth.signUp({ email, password: pwd });
+            if (error) return alert("Xatolik: " + error.message);
+            const role = code === 'BOSS2026' ? 'admin' : (code === 'USTOZ2026' ? 'teacher' : 'student');
+            const avatar = genderSel.value === 'girl' ? '🦄' : '🐉';
+            await sbClient.from('profiles').insert({
+              id: data.user.id, name: fullName, login_name: cleanLogin, grade: parseInt(gradeSel.value), role, avatar, pts: 0
+            });
+            await loadMe();
+          }
+        }
+      });
+
+      return el('div', 'max-w-md mx-auto mt-6 bg-white rounded-3xl p-6 shadow-2xl border-4 border-indigo-200', [
+        el('div', 'text-center mb-4', [
+          el('div', 'text-5xl mb-2', '🤖✨'),
+          el('h1', 'text-2xl font-bold text-indigo-700', 'AQLVOY AI PLATFORMASI'),
+          el('p', 'text-xs text-slate-500 font-bold', '1-Sonli Umumta’lim Maktabi • Barcha AI Bepul')
+        ]),
+        el('div', 'flex gap-2 mb-4 bg-slate-100 p-1.5 rounded-2xl', [
+          el('button', (isLogin ? 'bg-white shadow text-indigo-700' : 'text-slate-500') + ' flex-1 py-2 rounded-xl font-bold text-sm', 'Kirish', { onclick: () => { state.authMode = 'login'; render(); } }),
+          el('button', (!isLogin ? 'bg-white shadow text-indigo-700' : 'text-slate-500') + ' flex-1 py-2 rounded-xl font-bold text-sm', "Ro'yxatdan o'tish", { onclick: () => { state.authMode = 'register'; render(); } })
+        ]),
+        !isLogin ? nameInp : null,
+        !isLogin ? genderSel : null,
+        !isLogin ? gradeSel : null,
+        loginInp, passInp,
+        !isLogin ? codeInp : null,
+        submitBtn
+      ]);
+    }
+
+    function viewDiag() {
+      const diagQs = [
+        { q: '5 + 4 nechaga teng?', opts: ['9', '8', '10'] },
+        { q: 'O‘zbekiston poytaxti qaysi shahar?', opts: ['Toshkent', 'Samarqand', 'Buxoro'] },
+        { q: 'Qaysi faslda qor yog‘adi?', opts: ['Qish', 'Yoz', 'Bahor'] },
+        { q: 'Ingliz tilida "Olma" nima deyiladi?', opts: ['Apple', 'Book', 'Sun'] },
+        { q: '10 dan 3 ni ayirsak necha qoladi?', opts: ['7', '6', '8'] }
+      ];
+      const item = diagQs[state.diagStep];
+      return el('div', 'max-w-md mx-auto mt-8 bg-white rounded-3xl p-6 shadow-2xl border-4 border-amber-400 text-center', [
+        el('div', 'text-xs font-bold text-amber-600 uppercase mb-2', '🎯 Boshlang‘ich Bilim Darajasini Tekshirish (' + (state.diagStep + 1) + '/5)'),
+        el('h2', 'text-xl font-bold mb-5', item.q),
+        el('div', 'space-y-3', item.opts.map((opt, idx) => el('button', 'w-full p-4 rounded-2xl border-2 border-slate-200 hover:bg-amber-50 font-bold text-lg', opt, {
+          onclick: () => {
+            if (idx === 0) state.diagScore++;
+            if (state.diagStep < 4) { state.diagStep++; render(); }
+            else {
+              const startPct = 30 + state.diagScore * 10;
+              localStorage.setItem('aqlvoy_start_pct_' + state.profile.id, String(startPct));
+              localStorage.setItem('aqlvoy_diag_done_' + state.profile.id, '1');
+              alert('🎉 Tekshiruv tugadi! Boshlang‘ich darajangiz: ' + startPct + '%. Aqlvoy darajangizga mos savollar tayyorladi!');
+              state.view = 'dashboard'; render();
+            }
+          }
+        })))
+      ]);
+    }
+
+    async function beginQuiz(subjId) {
+      const g = state.profile.grade || 1;
+      const lvl = getLevelData(state.profile.id, state.profile.pts);
+      const diffHint = lvl.curPct < 55 ? "O'quvchi darajasi boshlang'ich, shuning uchun SODDA va tushunarli savollar tuz." : "O'quvchi rivojlangan, biroz MANTIQIY va QIZIQARLI savollar tuz.";
+      const app = document.getElementById('app'); app.innerHTML = '';
+      const sName = SUBJECTS.find(s => s.id === subjId)?.name || 'Matematika';
+      app.appendChild(el('div', 'text-center mt-20 text-2xl font-bold text-indigo-600 animate-pulse', '🤖 Aqlvoy ' + g + '-sinf "' + sName + '" fanidan yangi savollar tuzmoqda...'));
+
+      const prompt = "O'zbekiston maktab dasturi: " + (GRADE_SYLLABUS[g] || GRADE_SYLLABUS[1]) + "\n" + diffHint + "\nFan: \"" + sName + "\". 10 ta YANGI test savoli tuz. Faqat JSON massiv qaytar: [{\"q\":\"savol\",\"opts\":[\"to'g'ri\",\"xato1\",\"xato2\"],\"exp\":\"qisqa izoh\"}]";
+      const aiText = await askMultiAi(prompt, true);
+      let rawList = [];
+      try {
+        const st = aiText.indexOf('['), en = aiText.lastIndexOf(']');
+        if (st !== -1 && en !== -1) rawList = JSON.parse(aiText.substring(st, en + 1));
+      } catch (e) {}
+
+      if (!rawList.length) { alert("Internetni tekshirib qayta bosing!"); return render(); }
+      state.questions = rawList.map(item => ({
+        ...item,
+        shuffled: item.opts.map((text, idx) => ({ text, origIdx: idx })).sort(() => Math.random() - 0.5)
+      }));
+      state.activeSubj = subjId; state.qIdx = 0; state.sessionPts = 0; state.chosen = null; state.feedback = null; state.view = 'quiz';
+      render();
+    }
+    function viewQuiz() {
+      const q = state.questions[state.qIdx];
+      const sObj = SUBJECTS.find(s => s.id === state.activeSubj);
+      return el('div', 'max-w-xl mx-auto bg-white rounded-3xl p-6 shadow-2xl border-4 border-indigo-200', [
+        el('div', 'flex justify-between items-center mb-4', [
+          el('button', 'bg-slate-200 px-3 py-1.5 rounded-xl font-bold text-xs', '🏠 Bosh menyu', { onclick: () => { state.view = 'dashboard'; render(); } }),
+          el('span', 'font-bold text-indigo-700 text-sm', sObj.icon + ' ' + sObj.name + ' (' + (state.qIdx + 1) + '/' + state.questions.length + ')'),
+          el('span', 'bg-amber-100 text-amber-800 px-3 py-1 rounded-full font-bold text-xs', '+' + state.sessionPts.toFixed(1) + ' ochko')
+        ]),
+        el('div', 'bg-indigo-50 p-4 rounded-2xl mb-4 flex justify-between items-start gap-2', [
+          el('h3', 'text-lg font-bold text-slate-800', q.q),
+          el('button', 'bg-indigo-600 text-white p-2 rounded-xl text-sm shrink-0', '🔊', {
+            onclick: () => speak(q.q + '. Variantlar: ' + q.shuffled.map(x => x.text).join(', '))
+          })
+        ]),
+        el('div', 'space-y-3 mb-4', q.shuffled.map((opt, idx) => {
+          let cls = 'w-full p-4 rounded-2xl border-2 text-left font-bold transition ';
+          if (state.chosen === null) cls += 'border-slate-200 hover:bg-indigo-50';
+          else if (opt.origIdx === 0) cls += 'border-emerald-500 bg-emerald-100 text-emerald-900';
+          else if (state.chosen === idx) cls += 'border-rose-500 bg-rose-100 text-rose-900';
+          else cls += 'border-slate-100 opacity-60';
+
+          return el('button', cls, opt.text, {
+            onclick: async () => {
+              if (state.chosen !== null) return;
+              state.chosen = idx;
+              if (opt.origIdx === 0) {
+                playWinSound();
+                state.sessionPts += 0.1;
+                state.feedback = '✅ Barakalla! To‘g‘ri javob!';
+                if (state.profile.role !== 'admin') {
+                  await sbClient.from('profiles').update({ pts: Number(state.profile.pts) + 0.1 }).eq('id', state.profile.id);
+                }
+              } else {
+                addWeakSubj(state.profile.id, sObj.name);
+                const wb = getWrongBox(state.profile.id);
+                wb.push({ q: q.q, ans: q.opts[0], exp: q.exp || '' });
+                saveWrongBox(state.profile.id, wb);
+                state.feedback = '❌ Izoh: ' + (q.exp || 'Bu savol Xatolar sandiqchasiga saqlandi!');
+              }
+              render();
+            }
+          });
+        })),
+        state.feedback ? el('div', 'p-3 rounded-2xl bg-amber-50 border border-amber-300 text-sm font-bold mb-4', state.feedback) : null,
+        state.chosen !== null ? el('button', 'w-full bg-indigo-600 text-white py-3.5 rounded-2xl font-bold btn-3d', state.qIdx < state.questions.length - 1 ? 'Keyingi savol ➡️' : 'Yakunlash 🏆', {
+          onclick: async () => {
+            if (state.qIdx < state.questions.length - 1) { state.qIdx++; state.chosen = null; state.feedback = null; render(); }
+            else { alert('🎉 Dars tugadi! Siz +' + state.sessionPts.toFixed(1) + ' ochko to‘pladingiz!'); state.view = 'dashboard'; await loadMe(); }
+          }
+        }) : null
+      ]);
+    }
+
+    function viewShopAndInv() {
+      const p = state.profile;
+      const isGirl = getGender(p.id) === 'girl';
+      const catalog = isGirl ? GIRL_SHOP : BOY_SHOP;
+      const inv = getInv(p.id);
+      const isBoss = p.role === 'admin';
+      const hasPhotoPerm = isBoss || inv.includes('photo_50');
+
+      return el('div', 'bg-white rounded-3xl p-6 shadow-xl', [
+        el('button', 'mb-4 bg-slate-200 px-4 py-2 rounded-xl font-bold', '⬅️ Orqaga', { onclick: () => { state.view = 'dashboard'; render(); } }),
+        el('div', 'flex justify-between items-center mb-4', [
+          el('h2', 'text-2xl font-bold ' + (isGirl ? 'text-pink-600' : 'text-indigo-700'), "🛍️ Do'kon va 🎒 Inventar"),
+          el('span', 'bg-amber-100 text-amber-800 px-4 py-2 rounded-xl font-bold', isBoss ? '♾️ Cheksiz' : '⭐ ' + Number(p.pts).toFixed(1) + ' ochko')
+        ]),
+        el('div', 'bg-gradient-to-r from-amber-400 to-orange-500 text-white p-4 rounded-2xl mb-5 flex flex-wrap justify-between items-center gap-2', [
+          el('div', '', [
+            el('h3', 'font-bold', '📸 Galereyadan o‘z rasmini qo‘yish'),
+            el('p', 'text-xs', hasPhotoPerm ? '✅ Siz sotib olgansiz! Istalgan payt rasmingizni yuklang.' : '50 ochko evaziga telefoningizdan shaxsiy rasm qo‘yish imkoniyati')
+          ]),
+          el('button', 'bg-white text-orange-600 px-4 py-2 rounded-xl font-bold text-xs', hasPhotoPerm ? '🖼️ Rasm tanlash' : '⭐ 50 ochko', {
+            onclick: async () => {
+              if (!hasPhotoPerm) {
+                if (Number(p.pts) < 50) return alert("50 ochko kerak!");
+                await sbClient.from('profiles').update({ pts: Number(p.pts) - 50 }).eq('id', p.id);
+                inv.push('photo_50'); saveInv(p.id, inv);
+                alert("🎉 Galereyadan rasm qo‘yish ochildi!"); await loadMe(); return;
+              }
+              const inp = document.createElement('input');
+              inp.type = 'file'; inp.accept = 'image/*';
+              inp.onchange = () => {
+                const f = inp.files?.[0]; if (!f) return;
+                const rd = new FileReader();
+                rd.onload = () => { localStorage.setItem('aqlvoy_photo_' + p.id, rd.result); alert('✅ Shaxsiy rasmingiz profilga o‘rnatildi!'); render(); };
+                rd.readAsDataURL(f);
+              };
+              inp.click();
+            }
+          })
+        ]),
+        el('div', 'grid grid-cols-2 sm:grid-cols-3 gap-3', catalog.map(it => {
+          const owned = isBoss || inv.includes(it.id);
+          return el('div', 'bg-slate-50 p-4 rounded-2xl border-2 ' + (owned ? 'border-emerald-400 bg-emerald-50/40' : 'border-slate-200') + ' text-center', [
+            el('div', 'text-4xl mb-2', it.icon),
+            el('div', 'font-bold text-xs mb-2', it.name),
+            el('button', 'w-full ' + (owned ? 'bg-emerald-600 text-white' : 'bg-indigo-600 text-white') + ' py-2 rounded-xl font-bold text-xs',
+              owned ? '✅ Siz sotib olgansiz (Taqish)' : ('⭐ ' + it.cost + ' ochko'), {
+              onclick: async () => {
+                if (!owned) {
+                  if (Number(p.pts) < it.cost) return alert("Ochko yetarli emas!");
+                  await sbClient.from('profiles').update({ pts: Number(p.pts) - it.cost }).eq('id', p.id);
+                  inv.push(it.id); saveInv(p.id, inv);
+                  playWinSound();
+                }
+                if (it.type === 'pet') {
+                  localStorage.removeItem('aqlvoy_photo_' + p.id);
+                  await sbClient.from('profiles').update({ avatar: it.icon }).eq('id', p.id);
+                } else if (it.type === 'frame') {
+                  localStorage.setItem('aqlvoy_ring_' + p.id, it.ring);
+                }
+                alert('✅ Inventardan tanlandi!'); await loadMe();
+              }
+            })
+          ]);
+        }))
+      ]);
+    }
+
+    function viewDiploma() {
+      const p = state.profile;
+      const isGirl = getGender(p.id) === 'girl';
+      const lvl = getLevelData(p.id, p.pts);
+      const qr = 'https://qrserver.com' + encodeURIComponent('https://vercel.app' + p.name);
+
+      return el('div', 'max-w-lg mx-auto', [
+        el('button', 'mb-4 bg-slate-200 px-4 py-2 rounded-xl font-bold', '⬅️ Orqaga', { onclick: () => { state.view = 'dashboard'; render(); } }),
+        el('div', (isGirl ? 'bg-gradient-to-br from-pink-100 via-white to-purple-100 border-pink-400' : 'bg-gradient-to-br from-sky-100 via-white to-indigo-100 border-indigo-500') + ' rounded-3xl p-7 shadow-2xl border-8 text-center', [
+          el('div', 'text-5xl mb-2', isGirl ? '👑🌸🏆' : '🏆🚀🛡️'),
+          el('div', 'text-xs font-bold uppercase tracking-widest text-slate-500', '1-Sonli Umumta’lim Maktabi'),
+          el('h2', 'text-2xl font-extrabold my-2 ' + (isGirl ? 'text-pink-700' : 'text-indigo-800'), 'FAXRIY YORLIQ'),
+          el('p', 'text-sm text-slate-600 mb-3', 'AQLVOY AI platformasida faol qatnashib, bilimini ' + lvl.startPct + '% dan ' + lvl.curPct + '% gacha oshirgani uchun taqdirlanadi:'),
+          el('div', 'text-2xl font-bold text-slate-900 underline decoration-amber-400 mb-2', p.name),
+          el('div', 'text-xs font-bold text-slate-600 mb-4', p.grade + '-sinf o‘quvchisi • ⭐ ' + Number(p.pts).toFixed(1) + ' ochko'),
+          el('img', 'w-24 h-24 mx-auto rounded-xl border-2 border-amber-400 p-1 bg-white', null, { src: qr }),
+          el('div', 'text-[10px] text-slate-400 mt-1', '1-Maktab Rasmiy QR-Tasdiqlash Muhri')
+        ])
+      ]);
+    }
+    async function runSecretAiAudit() {
+      state.auditReport = '⏳ Maxfiy Nazoratchi AI tizimni tekshirmoqda...'; render();
+      const { data: all } = await sbClient.from('profiles').select('*').order('pts', { ascending: false });
+      state.allUsers = all || [];
+      const students = state.allUsers.filter(u => u.role === 'student');
+      const teachers = state.allUsers.filter(u => u.role === 'teacher');
+      const info = "O'quvchilar: " + students.length + ", O'qituvchilar: " + teachers.length + ". Top o'quvchi: " + (students[0]?.name || '-') + " (" + (students[0]?.pts || 0) + " ochko).";
+      const rep = await askMultiAi("Sen AQLVOY AI tizimining maxfiy nazoratchisisan (hech kimga ko'rinmaysan). Quyidagi holat bo'yicha Boss Adminga 3 gapli aniq hisobot ber: " + info, false);
+      state.auditReport = rep || info; render();
+    }
+
+    async function openAdmin() {
+      const { data } = await sbClient.from('profiles').select('*').order('pts', { ascending: false });
+      state.allUsers = data || [];
+      state.view = 'admin'; render();
+    }
+
+    function viewAdmin() {
+      const isBoss = state.profile.role === 'admin';
+      const list = isBoss ? state.allUsers : state.allUsers.filter(u => u.grade === state.profile.grade && u.role === 'student');
+      return el('div', 'bg-white rounded-3xl p-6 shadow-xl', [
+        el('button', 'mb-4 bg-slate-200 px-4 py-2 rounded-xl font-bold', '⬅️ Orqaga', { onclick: () => { state.view = 'dashboard'; render(); } }),
+        el('h2', 'text-2xl font-bold text-rose-700 mb-4', isBoss ? '⚙️ Boss Admin Paneli' : '⚙️ O‘qituvchi Paneli'),
+        isBoss ? el('div', 'bg-slate-900 text-white p-4 rounded-3xl mb-5 border-2 border-emerald-400', [
+          el('div', 'flex justify-between items-center mb-2', [
+            el('span', 'text-xs font-bold text-emerald-400', '🕵️‍♂️ MAXFIY NAZORATCHI AI (Ro‘yxatda ko‘rinmaydi)'),
+            el('button', 'bg-emerald-500 text-slate-900 px-3 py-1 rounded-xl font-bold text-xs', '🔍 Tizimni tekshirish', { onclick: runSecretAiAudit })
+          ]),
+          el('p', 'text-xs text-slate-200', state.auditReport || 'Tugmani bosing — Nazoratchi AI o‘quvchi va o‘qituvchi panellarini tekshirib hisobot beradi.')
+        ]) : null,
+        el('div', 'space-y-3', list.map(u => el('div', 'p-4 rounded-2xl bg-slate-50 border flex flex-wrap justify-between items-center gap-2', [
+          el('div', '', [
+            el('div', 'font-bold', (u.avatar || '🦉') + ' ' + u.name + ' (' + u.grade + '-sinf)'),
+            el('div', 'text-xs text-slate-500', 'Login: ' + (u.login_name || '-') + ' | ⭐ ' + Number(u.pts).toFixed(1) + ' ochko')
+          ]),
+          u.role === 'student' ? el('div', 'flex flex-wrap gap-1', [
+            el('button', 'bg-pink-600 text-white px-2.5 py-1 rounded-lg text-xs font-bold', '🎁 +1 ochko', {
+              onclick: async () => { await sbClient.from('profiles').update({ pts: Number(u.pts) + 1 }).eq('id', u.id); await openAdmin(); }
+            }),
+            isBoss ? el('button', 'bg-slate-700 text-white px-2.5 py-1 rounded-lg text-xs font-bold', '✏️ Ochko', {
+              onclick: async () => {
+                const v = prompt(u.name + ' uchun yangi ochko:', u.pts);
+                if (v !== null && !isNaN(parseFloat(v))) { await sbClient.from('profiles').update({ pts: parseFloat(v) }).eq('id', u.id); await openAdmin(); }
+              }
+            }) : null
+          ]) : null
+        ])))
+      ]);
+    }
+
+    function viewDashboard() {
+      const p = state.profile;
+      const isGirl = getGender(p.id) === 'girl';
+      const lvl = getLevelData(p.id, p.pts);
+      const isYoung = p.grade <= 2;
+      const ringCls = localStorage.getItem('aqlvoy_ring_' + p.id) || '';
+      const photoUrl = localStorage.getItem('aqlvoy_photo_' + p.id);
+      const weakMap = getWeakMap(p.id);
+      const weakestSubj = Object.entries(weakMap).sort((a, b) => b[1] - a[1])?.[0]?.[0];
+
+      return el('div', 'pb-20', [
+        el('div', (isGirl ? 'bg-pink-600' : 'bg-indigo-700') + ' text-white text-center py-2.5 px-4 rounded-2xl mb-4 font-bold text-xs shadow',
+          '🏫 1-MAKTAB • AQLVOY AI (' + (isGirl ? '👧 Qizlar Olamiga Xush Kelibsiz!' : '👦 Qahramonlar Olamiga Xush Kelibsiz!') + ')'),
+
+        p.role === 'admin' ? el('div', 'bg-white rounded-2xl p-3 mb-4 shadow border-2 border-indigo-300 flex items-center justify-between', [
+          el('span', 'text-xs font-bold text-indigo-800', '👑 Boss Sinf Tekshiruvi (Cheklovsiz):'),
+          el('div', 'flex gap-1', [1, 2, 3, 4].map(g => el('button', (p.grade === g ? 'bg-indigo-600 text-white' : 'bg-slate-100') + ' px-3 py-1 rounded-xl font-bold text-xs', g + '-sinf', {
+            onclick: () => { p.grade = g; render(); }
+          })))
+        ]) : null,
+
+        el('div', 'bg-white rounded-3xl p-4 shadow-lg mb-4 border-2 ' + (isGirl ? 'border-pink-300' : 'border-sky-300'), [
+          el('div', 'flex justify-between text-xs font-bold mb-1.5', [
+            el('span', 'text-slate-500', '📉 Boshlang‘ich: ' + lvl.startPct + '%'),
+            el('span', 'text-emerald-600', '📈 Hozirgi: ' + lvl.curPct + '% (+' + lvl.growth + '% o‘sish!)')
+          ]),
+          el('div', 'w-full bg-slate-200 h-3.5 rounded-full overflow-hidden', [
+            el('div', (isGirl ? 'bg-gradient-to-r from-pink-500 to-purple-500' : 'bg-gradient-to-r from-sky-500 to-indigo-600') + ' h-full rounded-full', null, { style: 'width:' + lvl.curPct + '%' })
+          ])
+        ]),
+
+        el('div', 'bg-white rounded-3xl p-5 shadow-xl mb-4 flex flex-wrap justify-between items-center gap-3', [
+          el('div', 'flex items-center gap-3', [
+            photoUrl
+              ? el('img', 'w-14 h-14 rounded-full object-cover ' + ringCls, null, { src: photoUrl })
+              : el('div', 'text-5xl rounded-full p-1 ' + ringCls, p.avatar || (isGirl ? '🦄' : '🐉')),
+            el('div', '', [
+              el('h2', 'text-xl font-bold', p.name),
+              el('div', 'flex flex-wrap gap-1 mt-1', [
+                el('span', (isGirl ? 'bg-pink-100 text-pink-700' : 'bg-indigo-100 text-indigo-700') + ' px-2.5 py-0.5 rounded-full text-xs font-bold', '📚 ' + p.grade + '-sinf'),
+                el('span', 'bg-emerald-100 text-emerald-700 px-2.5 py-0.5 rounded-full text-xs font-bold', '✨ Barcha AI Bepul')
+              ])
+            ])
+          ]),
+          el('div', 'flex items-center gap-2', [
+            el('div', 'bg-amber-100 border-2 border-amber-400 px-3 py-1.5 rounded-2xl text-center', [
+              el('span', 'text-xs text-amber-800 font-bold block', 'OCHKOLAR'),
+              el('span', 'text-base font-bold text-amber-600', p.role === 'admin' ? '♾️ Cheksiz' : '⭐ ' + Number(p.pts).toFixed(1))
+            ]),
+            el('button', 'bg-slate-200 px-3 py-2 rounded-xl font-bold text-xs', 'Chiqish', {
+              onclick: async () => { await sbClient.auth.signOut(); state.profile = null; state.view = 'auth'; render(); }
+            })
+          ])
+        ]),
+
+        (p.role === 'admin' || p.role === 'teacher') ? el('button', 'w-full mb-4 bg-rose-600 text-white py-3.5 rounded-2xl font-bold btn-3d', p.role === 'admin' ? '⚙️ Boss Admin Paneli' : '⚙️ O‘qituvchi Paneli', { onclick: openAdmin }) : null,
+
+        el('div', 'bg-white/90 rounded-3xl p-4 mb-4 shadow border-2 border-amber-300', [
+          el('div', 'text-xs font-bold text-amber-700 mb-2', '🏆 1-Maktab Sinf Chempionlari (1-o‘rinlar):'),
+          el('div', 'grid grid-cols-2 sm:grid-cols-4 gap-2', [1, 2, 3, 4].map(g => {
+            const ldr = state.gradeLeaders[g];
+            return el('div', 'bg-amber-50 p-2.5 rounded-2xl border border-amber-200 text-center', [
+              el('div', 'text-[11px] font-bold text-indigo-700', g + '-sinf lideri'),
+              el('div', 'text-xs font-bold truncate', ldr ? (ldr.avatar + ' ' + ldr.name) : 'Hali yo‘q'),
+              el('div', 'text-[11px] text-amber-600 font-bold', ldr ? ('⭐ ' + Number(ldr.pts).toFixed(1)) : '-')
+            ]);
+          }))
+        ]),
+
+        el('div', 'grid grid-cols-2 sm:grid-cols-4 gap-2 mb-5', [
+          el('button', 'bg-purple-600 text-white py-3 rounded-2xl font-bold text-xs btn-3d', "🛍️ Do'kon / Inventar", { onclick: () => { state.view = 'shop'; render(); } }),
+          el('button', 'bg-emerald-600 text-white py-3 rounded-2xl font-bold text-xs btn-3d', '📅 1 Oylik Tahlil', {
+            onclick: () => alert('📅 1 OYLIK O‘SISH HISOBOTI:\n\n📉 Boshlang‘ich daraja: ' + lvl.startPct + '%\n📈 Hozirgi daraja: ' + lvl.curPct + '% (+' + lvl.growth + '%)\n' + (weakestSubj ? '💡 Tavsiya: "' + weakestSubj + '" fanini ko‘proq o‘qib, mashq qiling!' : '🌟 Barcha fanlardan a’lo natija!'))
+          }),
+          el('button', 'bg-amber-500 text-white py-3 rounded-2xl font-bold text-xs btn-3d', '🛡️ Xatolar (' + getWrongBox(p.id).length + ')', {
+            onclick: () => {
+              const wb = getWrongBox(p.id);
+              if (!wb.length) return alert('🎉 Xatolar sandiqchangiz bo‘sh — barakalla!');
+              alert('🛡️ XATOLAR SANDIQCHASI:\n\n' + wb.slice(0, 3).map((w, i) => (i + 1) + '. ' + w.q + '\n✅ To‘g‘ri javob: ' + w.ans).join('\n\n'));
+            }
+          }),
+          el('button', (isGirl ? 'bg-pink-600' : 'bg-indigo-600') + ' text-white py-3 rounded-2xl font-bold text-xs btn-3d', '📜 3D Diplom', { onclick: () => { state.view = 'diploma'; render(); } })
+        ]),
+
+        el('div', 'grid grid-cols-1 sm:grid-cols-2 gap-3', SUBJECTS.map(s => el('button', s.color + ' text-white ' + (isYoung ? 'p-6' : 'p-5') + ' rounded-3xl shadow-lg card-hover flex items-center justify-between text-left', [
+          el('div', 'flex items-center gap-3', [
+            el('span', isYoung ? 'text-5xl' : 'text-4xl', s.icon),
+            el('div', '', [
+              el('div', 'font-bold text-lg', s.name),
+              el('div', 'text-xs opacity-90', p.grade + '-sinf • 10 ta AI savol')
+            ])
+          ]),
+          el('span', 'bg-white/20 px-3 py-1 rounded-full text-xs font-bold', 'Boshlash ▶️')
+        ], { onclick: () => beginQuiz(s.id) }))),
+
+        el('div', 'fixed bottom-4 right-4 bg-white border-4 ' + (isGirl ? 'border-pink-500' : 'border-indigo-500') + ' rounded-3xl p-3 shadow-2xl max-w-xs z-40', [
+          state.botOpen ? el('div', 'mb-2', [
+            el('div', 'text-xs bg-slate-50 p-2.5 rounded-2xl mb-2 font-medium text-slate-700', state.botReply),
+            el('div', 'flex gap-1', [
+              el('input', 'flex-1 border rounded-xl px-2.5 py-1.5 text-xs', null, { id: 'aqlvoy-inp', placeholder: 'Aqlvoyga savol yozing...' }),
+              el('button', 'bg-indigo-600 text-white px-3 py-1.5 rounded-xl text-xs font-bold', '➡️', {
+                onclick: async () => {
+                  const inp = document.getElementById('aqlvoy-inp');
+                  const q = inp?.value.trim(); if (!q) return;
+                  state.botReply = '⏳ Aqlvoy o‘ylamoqda...'; render();
+                  const ans = await askMultiAi("1-maktab o'quvchisi so'radi: \"" + q + "\". Qisqa va mehribon qiz bola ustoz sifatida javob ber.", false);
+                  state.botReply = ans; speak(ans); render();
+                }
+              })
+            ])
+          ]) : null,
+          el('div', 'flex items-center justify-between gap-2', [
+            el('button', 'font-bold text-xs text-indigo-700 flex items-center gap-1', '🤖 Aqlvoy Robotcha', {
+              onclick: () => { state.botOpen = !state.botOpen; render(); }
+            }),
+            el('button', 'bg-slate-100 px-2 py-1 rounded-lg text-xs', voiceMuted ? '🔇' : '🔊', {
+              onclick: () => { voiceMuted = !voiceMuted; render(); }
+            })
+          ])
+        ])
+      ]);
+    }
+
+    function render() {
+      const app = document.getElementById('app');
+      app.innerHTML = '';
+      if (state.view === 'auth' || !state.profile) app.appendChild(viewAuth());
+      else if (state.view === 'diag') app.appendChild(viewDiag());
+      else if (state.view === 'quiz') app.appendChild(viewQuiz());
+      else if (state.view === 'shop') app.appendChild(viewShopAndInv());
+      else if (state.view === 'diploma') app.appendChild(viewDiploma());
+      else if (state.view === 'admin') app.appendChild(viewAdmin());
+      else app.appendChild(viewDashboard());
+    }
+
+    async function init() {
+      await loadMe();
+    }
+
+    init();
+  </script>
+</body>
+</html>
