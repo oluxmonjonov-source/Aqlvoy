@@ -250,14 +250,14 @@
 
       const submitBtn = el('button', 'w-full bg-indigo-600 hover:bg-indigo-700 text-white py-3.5 rounded-2xl font-bold text-lg btn-3d', isLogin ? 'Kirish 🔑' : "Ro'yxatdan o'tish 🚀", {
         onclick: async () => {
-          const cleanLogin = loginInp.value.trim().toLowerCase().replace(/[^a-z0-9_]/g, '');
+                    const cleanLogin = loginInp.value.trim().toLowerCase().replace(/\s+/g, '');
           const pwd = passInp.value.trim();
           if (!cleanLogin || pwd.length < 6) return alert("Login va kamida 6 ta belgili parol kiriting!");
           const email = cleanLogin + '@zukkolar.uz';
 
           if (isLogin) {
             const { error } = await sbClient.auth.signInWithPassword({ email, password: pwd });
-            if (error) return alert("Login yoki parol xato!");
+                        if (error) return alert("Xatolik: " + error.message);
             await loadMe();
           } else {
             const code = codeInp.value.trim().toUpperCase();
